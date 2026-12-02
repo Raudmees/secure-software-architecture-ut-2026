@@ -1,0 +1,55 @@
+= Instrumentation Map: Sign and Deliver a Document
+
+Evidence for link:observability_plan.adoc[ops/observability_plan.adoc].
+
+== 1. Map
+
+[cols="1,3,3,2,2,3",options="header"]
+|===
+|Evidence |Producing component or interface |What it records |Unit |Collected |Who uses it
+
+|M1
+|Portal backend (signing workflow module), query on Portal DB; stop time from IF-8
+|Good, bad and excluded counts
+|Sessions, shown as % over 30 days
+|Every 60 s
+|Portal Services Teams
+
+|M2
+|Same as M1
+|Oldest undelivered age, with its last-computed time
+|Seconds
+|Every 60 s
+|Operations on-call
+
+|M3
+|API gateway, the three signing operations of IF-1
+|Failed and total calls per operation
+|Calls per minute, %
+|Every 15 s
+|Operations on-call, Portal Services Teams
+
+|M4
+|Portal backend (signing workflow module), the enforcement point
+|Refusals by reason, no user IDs
+|Count per minute
+|Every 15 s
+|Operations / Security team, Identity and Access Team
+
+|Audit event
+|Portal backend, through IF-10 to Audit service and Audit store
+|The fields in section 3 of the plan
+|One event
+|Per decided call, readable within 5 s (SLO-4)
+|Auditor / Oversight body, resident, Administrator / Helpdesk
+
+|Trace
+|API gateway, Identity & access, Portal backend and outbox relay, IF-9 headers, Agency integration; via the Telemetry collector to Observability
+|Timing and result per hop, with signing session ID
+|Milliseconds
+|Every call, unsampled
+|Operations on-call, owning teams, Administrator / Helpdesk
+|===
+
+No personal identifiers in metric labels; the Telemetry collector drops tokens and personal
+identification codes (link:../docs/deployment_model.adoc[docs/deployment_model.adoc]).

@@ -41,6 +41,8 @@ For this project we are using the default scenario of Citizen Services Portal, d
 * Architectural risk analysis: link:docs/risk_analysis.adoc[docs/risk_analysis.adoc]
 * Architecture: link:docs/architecture.adoc[docs/architecture.adoc]
 * Deployment model (development, test, production): link:docs/deployment_model.adoc[docs/deployment_model.adoc]
+* Observability plan: link:ops/observability_plan.adoc[ops/observability_plan.adoc]
+* Instrumentation map: link:ops/instrumentation_map.adoc[ops/instrumentation_map.adoc]
 * Interface inventory: link:docs/interface_inventory.adoc[docs/interface_inventory.adoc]
 * API specification (OpenAPI): link:api/openapi.yaml[api/openapi.yaml]
 * API evolution strategy: link:docs/api_evolution_strategy.adoc[docs/api_evolution_strategy.adoc]
