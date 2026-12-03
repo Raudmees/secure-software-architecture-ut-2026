@@ -1,0 +1,23 @@
+= Incident Playbook
+
+For a faulty release that corrupts Portal DB.
+
+== Detection
+
+An alert on a spike in errors after a release, or on confirmed submissions that have no record in Portal DB, notifies the on-call person in the Operations team.
+
+== Response
+
+. *Coordinator:* an incident lead from the Operations team leads the response.
+. *Establish user impact:* note when the release ran. Compare the damaged database with a restored
+copy and the audit records, and count the missing or changed submissions.
+. *Pause:* stop new submissions, the outbox relay and further releases.
+. *Protect:* keep the damaged database and the backups unchanged.
+. *Recover:* follow the restore order in link:backup_recovery.adoc[backup_recovery.adoc].
+. *Tell affected users:* what happened, which requests are affected, whether they need to do
+anything.
++
+Message: Submitting is temporarily unavailable. Some recent requests may show the wrong status or be missing. Please don't resubmit them yet.
+. *Check:* the Operations team runs the checks before reopening in
+link:backup_recovery.adoc[backup_recovery.adoc].
+. *Authorize reopening:* Portal service owner
