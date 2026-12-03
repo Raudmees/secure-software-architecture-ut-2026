@@ -1,12 +1,10 @@
 = Observability Plan: Sign and Deliver a Document
 
 A resident or delegate signs a case document (`startSigning`, `completeSigning`, optionally
-`cancelSigning`), the signed document is delivered to the agency, and the portal shows its status.
-Sources: link:../api/openapi.yaml[api/openapi.yaml], link:../docs/deployment_model.adoc[docs/deployment_model.adoc], link:../docs/slo_candidates.adoc[docs/slo_candidates.adoc].
+`cancelSigning`), and the signed document is delivered to the agency
+(link:../api/openapi.yaml[api/openapi.yaml]).
 
-* *Security rule kept in view:* invariant 1 of link:../docs/security_invariants.adoc[docs/security_invariants.adoc]: a delegate whose mandate has been revoked cannot start or complete a signature. Identity & access confirms the mandate live on both calls: `403 ACCESS_DENIED` if revoked, `503` if it cannot be confirmed.
-* *Operation ID:* the signing session ID. It already keys the outbox row and the duplicate drop in Agency integration.
-* *Operations on-call:* new role, a rota in the Platform and Operations Team (owner of Portal DB, Message broker and Observability), acting as the Operations / Security team.
+* *Security rule:* a delegate whose mandate has been revoked cannot sign (invariant 1 in link:../docs/security_invariants.adoc[docs/security_invariants.adoc]).
 
 == 1. Service level objective
 
@@ -15,28 +13,22 @@ Sources: link:../api/openapi.yaml[api/openapi.yaml], link:../docs/deployment_mod
 |Question |Answer
 
 |Objective
-|99% of signed documents are delivered to the agency within 15 minutes (SLO-3, limited to signed documents).
-
-|Window
-|Rolling 30 days.
+|99% of signed documents are delivered to the agency within 15 minutes, rolling 30 days (SLO-3 in link:../docs/slo_candidates.adoc[docs/slo_candidates.adoc]).
 
 |Which operations count
-|Each signing session that reached `COMPLETED`, once, by signing session ID. `startSigning`, `cancelSigning`, `202` polls and refused calls do not count.
+|Each signing session that reached `COMPLETED`, once.
 
 |Start and stop
-|Start: the Portal DB commit that marks the session `COMPLETED`. Stop: the agency's confirmation time as Agency integration received it, carried on the Delivery Report API (IF-8).
+|Start: the session is marked `COMPLETED` in Portal DB. Stop: the agency's confirmation, reported on IF-8.
 
-|Success
-|Confirmed within 15 minutes.
+|Success and failure
+|Success: confirmed within 15 minutes. Failure: confirmed later, not confirmed at 15 minutes, or expired.
 
-|Failure, including missing results
-|Confirmed later; no confirmation at the 15-minute mark (found by a query every minute, no event needed); expired at 7 days.
-
-|"Agency is functional"
-|Only errors from the agency itself count as unavailable, not portal-side faults such as an expired client certificate. The 15 minutes restart when the agency answers again (QA scenario 4). Unavailable time is reported as a separate count.
+|Agency unavailable
+|The 15 minutes restart when the agency answers again (QA scenario 4).
 
 |Measurement missing
-|Unknown minutes are never counted as good. When nothing can be signed, SLO-3 sees nothing; M3 covers that.
+|Never counted as good.
 |===
 
 == 2. Measurements
@@ -50,79 +42,56 @@ Sources: link:../api/openapi.yaml[api/openapi.yaml], link:../docs/deployment_mod
 |The SLO.
 
 |M2
-|Age of the oldest undelivered signed document, answering agencies only.
-|User-visible delay; drives the alert.
+|Age of the oldest undelivered signed document.
+|Drives the alert.
 
 |M3
-|Signing calls answered `5xx` or timed out at the API gateway, per operation, `202` polls excluded.
-|User-visible failure; works even when Portal DB is unavailable.
+|Signing calls failing with `5xx` or a timeout at the API gateway.
+|Users cannot sign.
 
 |M4
-|Signing calls refused for a security reason, by reason: mandate revoked, mandate not confirmed, not the owner or starter, signature discarded for an ended session.
+|Signing calls refused for a security reason, by reason.
 |Security signal.
 |===
 
 == 3. Audit event
 
-"`completeSigning` decided": one event per decided call, not per `202` poll.
+"`completeSigning` decided", published by Portal backend once per decided call.
 
 [cols="2,5",options="header"]
 |===
 |Field |Content
 
 |Event ID
-|UUID set by the producer; the Audit service drops repeats by it (the Audit store is insert-only).
+|UUID; repeats are dropped.
 
 |Time
 |Decision time, UTC.
 
-|Source service
-|Portal backend (signing workflow module).
-
 |Actor
-|Internal user ID of the caller (`USER-1234`), never the personal identification code.
+|Internal user ID, never the personal identification code.
 
 |Represented citizen
-|The submission owner's internal user ID and the delegation reference; empty when signing for oneself.
+|Owner's internal user ID and delegation reference, when a delegate signs.
 
-|Action
-|`completeSigning`.
+|Action and resource
+|`completeSigning`; submission ID, document ID and `documentSha256`, never document content.
 
-|Resource reference
-|Submission ID, agency, document ID, `documentSha256`; never document content.
-
-|Policy version
-|Version of the access rules Identity & access applied.
-
-|Decision
-|Allow or deny, with reason.
-
-|Outcome
-|Signed and queued; signature discarded (`410`); denied (`403`/`404`); failed (`503`).
+|Decision and outcome
+|Allow or deny with reason; signed, discarded, denied or failed.
 
 |Operation ID
-|Signing session ID, plus the `traceId`.
+|Signing session ID and `traceId`.
 |===
 
-*Readers* (nobody else; reads are themselves audited):
-
-* Auditor / Oversight body: all events, read-only, through the Back-office web app (IF-16).
-* The actor and the represented citizen: their own events, through the Audit Transparency API (IF-5).
-* Administrator / Helpdesk: one event, found by `traceId`.
-* Operations / Security team: M4 counts, not records.
-
-*Retention:* 2 years in the Audit store.
+* *Readers:* Auditor / Oversight body, all events, read-only (IF-16); the actor and the represented citizen, their own events (IF-5); Administrator / Helpdesk, one event by `traceId`. Reads are audited.
+* *Retention:* 2 years.
 
 == 4. Following one operation
 
-. The API gateway starts a W3C trace and ignores trace headers sent by the browser (TB-1).
-. The trace context passes on IF-3, IF-4 and IF-6.
-. Portal backend stores it in the outbox row with the `COMPLETED` session.
-. The outbox relay copies it into the IF-9 message headers. Agency integration starts a linked trace for delivery and reports back on IF-8.
-. No trace context goes to the Digital signing service or agencies. Telemetry carries the signing session ID but no user ID.
-
-The signing session ID is the same value in the audit event, outbox row, queue message and
-duplicate check; the `traceId` in error responses is the same trace.
+. The API gateway starts a trace and ignores trace headers from the browser.
+. Identity & access and Portal backend continue it; Portal backend stores it in the outbox row, and the outbox relay copies it into the IF-9 message headers.
+. Agency integration continues it for delivery. No trace context goes to the signing service or agencies, and telemetry carries no user IDs.
 
 == 5. Alert and missing telemetry
 
@@ -130,11 +99,10 @@ duplicate check; the `traceId` in error responses is the same trace.
 |===
 |Trigger |Role notified |First action
 
-|M2 above 10 minutes on two consecutive samples. Age only grows, so this fires before the 15-minute objective is missed.
+|M2 above 10 minutes, before the 15-minute objective is missed.
 |Operations on-call
-|Check M3 and whether Portal DB answers; find where the oldest document sits by its signing session ID (outbox, Submission Queue, Agency integration, agency); call the owning team; republish nothing by hand.
+|Find where the oldest document is stuck by its signing session ID and call the owning team.
 |===
 
-* M1 and M2 export a "last computed" time. Not computed for 3 minutes pages the same role as "signing health unknown", so a frozen last value never looks healthy.
-* Observability sends a heartbeat to a paging service outside the Operations zone, so losing Observability itself is noticed.
-* After a telemetry outage, M1 is recomputed from the durable timestamps in Portal DB. Audit events do not pass the Telemetry collector, so none are lost.
+* M1 or M2 not updated for 3 minutes pages the same role as "signing health unknown".
+* A heartbeat to an outside paging service shows when Observability itself is down.
