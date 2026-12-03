@@ -1,32 +1,36 @@
 = Backup and Recovery
 
+Workflow: a resident or delegate signs a case document, and the signed document is delivered to the
+agency.
+
 == Fault
 
 A new release of the portal includes a database migration, a script that changes Portal DB's
-structure or data. The script has a mistake that removes or overwrites some database rows. It runs
-once, so rows created after it are not damaged.
+structure or data. The script has a mistake that removes or overwrites some database rows, such as
+signing sessions and outbox rows. It runs once, so rows created after it are not damaged.
 
 Restoring only the last backup is not enough, because everything made after it would be lost. The
 standby database does not help, because it copies the damage.
 
 == What is needed
 
-* *Data:* Portal DB backups, transaction logs and the damaged database.
+* *Data:* Portal DB backups, transaction logs, the damaged database and the signed files in the
+Temporary file store.
 * *Configuration:* the previous release version.
 * *Key access:* the backup encryption key and database passwords. Only the Operations team has access
 to them.
 
-Can be rebuilt from agency information: submissions that have reached an agency, and their case
-status.
+Can be rebuilt from agency information: the delivery status of signed documents that have reached an
+agency, and their case status.
 
-Must be preserved: submissions that have not reached the agency yet, and data that exists only in
-the portal, such as notification preferences.
+Must be preserved: signed documents that have not reached the agency yet, cancelled signing sessions,
+and data that exists only in the portal, such as notification preferences.
 
 == Targets
 
-* *RPO:* 0 for confirmed submissions, so none is lost. At most 5 minutes for other data.
-* *RTO:* 2 hours from noticing the problem. Most of the time goes into contacting agencies about
-submissions that they have but the portal does not.
+* *RPO:* 0 for completed signatures, so none is lost. At most 5 minutes for other data.
+* *RTO:* 3 hours from noticing the problem. Most of the time goes into contacting agencies and the
+Digital signing service about what the portal does not show.
 
 == Backups
 
@@ -37,46 +41,55 @@ database can be restored to any moment.
 
 == Restore order
 
-. Stop new submissions and the outbox relay.
+. Stop new signing and the outbox relay.
 . Undo the broken release.
 . Keep the damaged database unchanged.
 . Restore a separate copy of Portal DB to just before the release.
-. Copy the submissions made after the release from the damaged database, including undelivered ones
-in the outbox. Add records for those already in the Message broker.
-. Ask the agencies which submissions they have received, by submission ID. Mark those as delivered
-and do not send them again. Rebuild missing submissions from the agency information.
-. End all sessions.
+. Copy the signing sessions made or changed after the release from the damaged database, including
+cancellations and undelivered signed documents in the outbox. Add records for those already in the
+Message broker.
+. Ask the agencies which signed documents they have received, by signing session ID. Mark those as
+delivered and do not send them again. Rebuild missing records from the agency information.
+. For sessions still waiting for confirmation, check with the Digital signing service whether the
+resident has already signed.
+. End all login sessions.
 
 Before reopening, check that:
 
-* users can see their submissions;
+* users can see their documents and signing status;
 * record counts look right;
 * nothing gets sent twice;
-* one test submission goes through;
-* a delegate without a valid mandate is still denied;
-* all old sessions are ended.
+* one test signing goes through, from start to delivery;
+* cancelled sessions are still cancelled;
+* a delegate with a revoked mandate cannot start or complete a signature;
+* all old login sessions are ended.
 
 == Actions already completed
 
-* *An agency received a submission,* but the restored database does not show it as delivered. It is
-marked as delivered and not sent again.
+* *The resident has signed in the Digital signing service,* but the restored database does not show
+it. Check with the signing service before asking the resident to sign again. A signature for a
+cancelled session is discarded.
+* *An agency received a signed document,* but the restored database does not show it as delivered.
+It is marked as delivered and not sent again.
 * *A user got a notification,* but the restored database does not show it as sent. Check the damaged
 database or the notification provider's logs. If unsure, do not send it again, because the user can
 see the status in the portal.
 
 == Restore test
 
-In Test, with synthetic data, run a deliberately broken migration, submit a few requests (some
-delivered to the agency, some not), and then restore.
+In Test, with synthetic data, run a deliberately broken migration, then sign a few documents (some
+delivered to the agency, some not), cancel one signing session, and restore.
 
 The test passes if:
 
-* the restore finishes within 2 hours;
-* no confirmed submission is missing;
+* the restore finishes within 3 hours;
+* no completed signature is missing;
 * other data loses at most 5 minutes;
-* no agency receives a submission twice;
-* a delegate without a valid mandate is denied.
+* no agency receives a signed document twice;
+* the cancelled session is still cancelled;
+* a delegate with a revoked mandate cannot start or complete a signature.
 
 == Assumptions
 
-* Agencies can tell the portal which submissions they have received.
+* Agencies can tell the portal which signed documents they have received.
+* The Digital signing service can tell the portal whether a document has been signed.
