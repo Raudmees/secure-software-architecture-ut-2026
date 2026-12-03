@@ -43,7 +43,7 @@ A resident or delegate signs a case document (`startSigning`, `completeSigning`,
 
 |M2
 |Age of the oldest undelivered signed document.
-|Drives the alert.
+|Shows a stuck delivery early.
 
 |M3
 |Signing calls failing with `5xx` or a timeout at the API gateway.
@@ -99,16 +99,28 @@ A resident or delegate signs a case document (`startSigning`, `completeSigning`,
 . Identity & access and Portal backend continue it; Portal backend stores it in the outbox row, and the outbox relay copies it into the IF-9 message headers.
 . Agency integration continues it for delivery. No trace context goes to the signing service or agencies, and telemetry carries no user IDs.
 
-== 5. Alert and missing telemetry
+== 5. Alerts and missing telemetry
 
 [cols="3,1,4",options="header"]
 |===
 |Trigger |Role notified |First action
 
 |M2 above 10 minutes, before the 15-minute objective is missed.
-|Operations on-call
+|Operations on-call (page)
 |Find where the oldest document is stuck by its signing session ID and call the owning team.
+
+|M3 above 5% of signing calls over 5 minutes, at least 10 failures.
+|Operations on-call (page)
+|Find the failing hop in the traces (Identity & access, Portal DB, signing service) and call the owning team.
+
+|M4 three times its usual rate over 15 minutes.
+|Operations / Security team (page)
+|Check whether one client or delegate causes it; block abuse at the API gateway.
+
+|M1 below 99% over the last 24 hours.
+|Portal Services Teams (ticket)
+|Review the late deliveries and fix the cause.
 |===
 
-* M1 or M2 not updated for 3 minutes pages the same role as "signing health unknown".
+* Any of M1-M4 not updated for 3 minutes pages Operations on-call as "signing health unknown".
 * A heartbeat to an outside paging service shows when Observability itself is down.
