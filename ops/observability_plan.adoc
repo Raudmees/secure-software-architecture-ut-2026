@@ -77,6 +77,12 @@ A resident or delegate signs a case document (`startSigning`, `completeSigning`,
 |Action and resource
 |`completeSigning`; submission ID, document ID and `documentSha256`, never document content.
 
+|Source service
+|Portal backend (signing workflow module).
+
+|Policy version
+|Version of the access rules Identity & access applied.
+
 |Decision and outcome
 |Allow or deny with reason; signed, discarded, denied or failed.
 
