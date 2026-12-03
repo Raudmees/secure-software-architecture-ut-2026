@@ -1,0 +1,23 @@
+= Incident Playbook
+
+For a faulty release that corrupts Portal DB while residents are signing documents.
+
+== Detection
+
+An alert on a spike in failed signing calls notifies Operations on-call. After each release, Operations on-call also checks that completed signatures in the audit records still exist in Portal DB.
+
+== Response
+
+. *Coordinator:* Operations on-call leads the response.
+. *Establish user impact:* note when the release ran. Compare the damaged database with a restored
+copy and the audit records, and count the missing or changed signing sessions.
+. *Pause:* stop new signing, the outbox relay and further releases.
+. *Protect:* keep the damaged database and the backups unchanged.
+. *Recover:* follow the restore order in link:backup_recovery.adoc[backup_recovery.adoc].
+. *Tell affected users:* what happened, which documents are affected, whether they need to do
+anything.
++
+Message: Signing is temporarily unavailable. Some recently signed documents may show the wrong status or be missing. Please don't sign them again yet.
+. *Check:* the Operations team runs the checks before reopening in
+link:backup_recovery.adoc[backup_recovery.adoc].
+. *Authorize reopening:* Portal service owner
