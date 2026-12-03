@@ -1,0 +1,114 @@
+= Observability Plan: Sign and Deliver a Document
+
+A resident or delegate signs a case document (`startSigning`, `completeSigning`, optionally
+`cancelSigning`), and the signed document is delivered to the agency
+(link:../api/openapi.yaml[api/openapi.yaml]).
+
+* *Security rule:* a delegate whose mandate has been revoked cannot sign (invariant 1 in link:../docs/security_invariants.adoc[docs/security_invariants.adoc]).
+
+== 1. Service level objective
+
+[cols="2,5",options="header"]
+|===
+|Question |Answer
+
+|Objective
+|99% of signed documents are delivered to the agency within 15 minutes, rolling 30 days (SLO-3 in link:../docs/slo_candidates.adoc[docs/slo_candidates.adoc]).
+
+|Which operations count
+|Each signing session that reached `COMPLETED`, once.
+
+|Start and stop
+|Start: the session is marked `COMPLETED` in Portal DB. Stop: the agency's confirmation, reported on IF-8.
+
+|Success and failure
+|Success: confirmed within 15 minutes. Failure: confirmed later, not confirmed at 15 minutes, or expired.
+
+|Agency unavailable
+|The 15 minutes restart when the agency answers again (QA scenario 4).
+
+|Measurement missing
+|Never counted as good.
+|===
+
+== 2. Measurements
+
+[cols="1,5,3",options="header"]
+|===
+|ID |Measurement |Why
+
+|M1
+|Share of signed documents delivered within 15 minutes.
+|The SLO.
+
+|M2
+|Age of the oldest undelivered signed document.
+|Shows a stuck delivery early.
+
+|M3
+|Signing calls failing with `5xx` or a timeout at the API gateway.
+|Users cannot sign.
+
+|M4
+|Signing calls refused for a security reason, by reason.
+|Security signal.
+|===
+
+== 3. Audit event
+
+"`completeSigning` decided", published by Portal backend once per decided call.
+
+[cols="2,5",options="header"]
+|===
+|Field |Content
+
+|Event ID
+|UUID; repeats are dropped.
+
+|Time
+|Decision time, UTC.
+
+|Actor
+|Internal user ID, never the personal identification code.
+
+|Represented citizen
+|Owner's internal user ID and delegation reference, when a delegate signs.
+
+|Action and resource
+|`completeSigning`; submission ID, document ID and `documentSha256`, never document content.
+
+|Source service
+|Portal backend (signing workflow module).
+
+|Policy version
+|Version of the access rules Identity & access applied.
+
+|Decision and outcome
+|Allow or deny with reason; signed, discarded, denied or failed.
+
+|Operation ID
+|Signing session ID and `traceId`.
+|===
+
+* *Readers:* Auditor / Oversight body, all events, read-only (IF-16); the actor and the represented citizen, their own events (IF-5); Administrator / Helpdesk, one event by `traceId`. Reads are audited.
+* *Retention:* 2 years.
+
+== 4. Following one operation
+
+. The API gateway starts a trace and ignores trace headers from the browser.
+. Identity & access and Portal backend continue it; Portal backend stores it in the outbox row, and the outbox relay copies it into the IF-9 message headers.
+. Agency integration continues it for delivery. No trace context goes to the signing service or agencies, and telemetry carries no user IDs.
+
+== 5. Alert and missing telemetry
+
+[cols="3,1,4",options="header"]
+|===
+|Trigger |Role notified |First action
+
+|M3 above 5% of signing calls over 5 minutes, at least 10 failures.
+|Operations on-call (page)
+|Find the failing hop in the traces (Identity & access, Portal DB, signing service) and call the owning team.
+|===
+
+* Any of M1-M4 not updated for 3 minutes pages Operations on-call as "signing health unknown".
+* A heartbeat to an outside paging service shows when Observability itself is down.
