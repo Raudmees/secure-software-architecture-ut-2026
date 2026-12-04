@@ -1,0 +1,33 @@
+= Technical Debt Registry
+
+[cols="1,2,2",options="header"]
+|===
+| |Item 1 |Item 2
+
+|Name
+|Only eID login is supported
+|Agency access is not visible to residents
+
+|Scenario
+|To launch quickly, the portal was designed to use the existing national login service, which also
+identifies users by their personal ID code.
+|To make agency integration simpler, agencies do not have to provide information about document
+access inside their systems.
+
+|Affected artifact
+|Identity & access container
+|Agency integration, Audit service
+
+|Short summary
+|Right now, the only way to log in to the portal is through the national eID service. But if eID is
+removed, deprecated or not available in another country, login does not work.
+|The portal should show who has accessed a resident's documents, but
+ADR-0002 says access by agency staff happens in their own systems and doesn't appear in the portal's records.
+
+|Consequences
+|Residents without a valid eID cannot log in, wherever they live, so another way to log in has to be
+added. Reworking Identity & access means that user identification also has to be redesigned, because
+right now it depends on every user having a valid national ID code.
+|The users lack a reliable way of knowing who has accessed their documents and cases. That is in
+conflict with business goal 3.
+|===
