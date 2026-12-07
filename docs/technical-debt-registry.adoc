@@ -1,0 +1,43 @@
+= Technical Debt Registry
+
+[cols="1,2,2,2",options="header"]
+|===
+| |Item 1 |Item 2 |Item 3
+
+|Name
+|Only eID login is supported
+|Agency access is not visible to residents
+|Uploads skip the antivirus scanner
+
+|Scenario
+|To launch quickly, the portal was designed to use the existing national login service, which also
+identifies users by their personal ID code.
+|To make agency integration simpler, agencies do not have to provide information about document
+access inside their systems.
+|To deliver the base functionality before going to production, document submission was built
+without the antivirus scanner, so uploaded files are delivered to the agency without being scanned.
+
+|Affected artifact
+|Identity & access container
+|Agency integration, Audit service
+|Portal backend (documents module), Antivirus scanner, Temporary file store
+
+|Short summary
+|Right now, the only way to log in to the portal is through the national eID service. But if eID is
+removed, deprecated or not available in another country, login does not work.
+|The portal should show who has accessed a resident's documents, but
+ADR-0002 says access by agency staff happens in their own systems and doesn't appear in the portal's records.
+|The architecture says every upload is scanned before it is accepted, but right now no file is
+scanned. Files go from the Temporary file store to the agency as they are.
+
+|Consequences
+|Residents without a valid eID cannot log in, wherever they live, so another way to log in has to be
+added. Reworking Identity & access means that user identification also has to be redesigned, because
+right now it depends on every user having a valid national ID code.
+|The users lack a reliable way of knowing who has accessed their documents and cases. That is in
+conflict with business goal 3.
+|An infected file, uploaded by mistake or by an attacker, reaches agency staff. That is in conflict
+with security goal SG-8. Adding the scanner later is a bigger change than it looks: every upload has
+to wait for a scan, so the scanner must be sized for the busiest days, and the web app and the
+documents module need a new "scanning" state for files.
+|===
