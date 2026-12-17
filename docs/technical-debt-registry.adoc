@@ -7,15 +7,15 @@
 |Name
 |Only eID login is supported
 |Agency access is not visible to residents
-|Uploads skip the antivirus scanner
+|Antivirus scanning deferred during initial development
 
 |Scenario
 |To launch quickly, the portal was designed to use the existing national login service, which also
 identifies users by their personal ID code.
 |To make agency integration simpler, agencies do not have to provide information about document
 access inside their systems.
-|To deliver the base functionality before going to production, document submission was built
-without the antivirus scanner, so uploaded files are delivered to the agency without being scanned.
+|During initial development, the team skipped scanning to get the basic upload flow working
+quickly with synthetic files and a local agency stub.
 
 |Affected artifact
 |Identity & access container
@@ -27,8 +27,10 @@ without the antivirus scanner, so uploaded files are delivered to the agency wit
 removed, deprecated or not available in another country, login does not work.
 |The portal should show who has accessed a resident's documents, but
 ADR-0002 says access by agency staff happens in their own systems and doesn't appear in the portal's records.
-|The architecture says every upload is scanned before it is accepted, but right now no file is
-scanned. Files go from the Temporary file store to the agency as they are.
+|If the scanner is unavailable, the documents module keeps uploads in quarantine in the Temporary
+file store and blocks downloads and agency delivery. The web app shows “Awaiting scan”.
+When the scanner recovers, the documents module sends pending files for scanning and releases
+only those that pass. Quarantined files expire at the existing seven-day retention limit.
 
 |Consequences
 |Residents without a valid eID cannot log in, wherever they live, so another way to log in has to be
@@ -36,13 +38,14 @@ added. Reworking Identity & access means that user identification also has to be
 right now it depends on every user having a valid national ID code.
 |The users lack a reliable way of knowing who has accessed their documents and cases. That is in
 conflict with business goal 3.
-|An infected file, uploaded by mistake or by an attacker, reaches agency staff. That is in conflict
-with security goal SG-8. Adding the scanner later is a bigger change than it looks: every upload has
-to wait for a scan, so the scanner must be sized for the busiest days, and the web app and the
-documents module need a new "scanning" state for files.
+|In production, skipping the scan could expose agency staff to an infected document, violating
+link:security_goals.adoc[SG-8]. Every upload must wait for a clean result, so the scanner needs
+enough capacity for peak upload volume.
 
 |Reasoning
 |Sound decision now. Becomes debt if residents without an Estonian eID must be served (R14).
 |Deliberate shortcut. Repay when agencies are onboarded through the agency API.
-|Deliberate shortcut. Must be repaid before production.
+|Deliberate shortcut. Repay when the upload flow moves from the local prototype to integration testing. Production
+release requires the link:iteration_plan.adoc[R04 tests] to show that clean files can be delivered,
+infected files are rejected, and a scanner outage blocks both downloads and agency delivery.
 |===
