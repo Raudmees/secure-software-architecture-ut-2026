@@ -9,10 +9,10 @@ An alert on a spike in failed signing calls notifies Operations on-call. After e
 == Response
 
 . *Coordinator:* Operations on-call leads the response.
-. *Establish user impact:* note when the release ran. Compare the damaged database with a restored
-copy and the audit records, and count the missing or changed signing sessions.
 . *Pause:* stop new signing, the outbox relay and further releases.
 . *Protect:* keep the damaged database and the backups unchanged.
+. *Establish user impact:* note when the release ran. Compare the damaged database with the audit
+records, and count the missing or changed signing sessions.
 . *Recover:* follow the restore order in link:backup_recovery.adoc[backup_recovery.adoc].
 . *Tell affected users:* what happened, which documents are affected, whether they need to do
 anything.

@@ -23,9 +23,7 @@
 
 |Information Disclosure
 |Authorization failures, error codes
-|Attacker can access other peoples files through guessing or changing ID-s in URL
-
-|Attacker can look at error responses to reverse engineer the system
+|Attacker can access other people's files by guessing or changing IDs in the URL, or look at error responses to reverse engineer the system
 |Access is checked first (404 for no access), general error codes (real reason in audit events)
 
 |Denial of Service

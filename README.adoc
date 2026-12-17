@@ -25,6 +25,7 @@ For this project we are using the default scenario of Citizen Services Portal, d
 
 == Important links
 
+* Final presentation: https://docs.google.com/presentation/d/1xIQHoPTAhQHiXM9cxq81_BsRZgh7AZVy_cHs2dyOjnM/edit?usp=sharing[slides (Google Slides)]
 * Team contract: link:docs/team_contract.adoc[docs/team_contract.adoc]
 * Iteration plan: link:docs/iteration_plan.adoc[docs/iteration_plan.adoc]
 * Ownership sketch: link:docs/ownership_sketch.adoc[docs/ownership_sketch.adoc]
@@ -50,6 +51,7 @@ For this project we are using the default scenario of Citizen Services Portal, d
 * Security invariants: link:docs/security_invariants.adoc[docs/security_invariants.adoc]
 * Backup and recovery: link:ops/backup_recovery.adoc[ops/backup_recovery.adoc]
 * Incident playbook: link:ops/incident_playbook.adoc[ops/incident_playbook.adoc]
+* Technical debt registry: link:docs/technical-debt-registry.adoc[docs/technical-debt-registry.adoc]
 * C4 diagrams (context, containers and deployment): link:diagrams/README.adoc[diagrams/README.adoc]
 * ADRs: link:adrs/README.adoc[adrs/README.adoc]
 * Glossary: link:docs/glossary.adoc[docs/glossary.adoc]
