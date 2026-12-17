@@ -40,4 +40,9 @@ conflict with business goal 3.
 with security goal SG-8. Adding the scanner later is a bigger change than it looks: every upload has
 to wait for a scan, so the scanner must be sized for the busiest days, and the web app and the
 documents module need a new "scanning" state for files.
+
+|Reasoning
+|Sound decision now. Becomes debt if residents without an Estonian eID must be served (R14).
+|Deliberate shortcut. Repay when agencies are onboarded through the agency API.
+|Deliberate shortcut. Must be repaid before production.
 |===

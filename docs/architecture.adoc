@@ -320,6 +320,14 @@ and `cancelSigning` returns `410`. The signed document is then delivered once, a
 
 === Auditing and logging
 
+Every allowed or denied decision produces an audit event with the actor, the delegation reference,
+the resource IDs and the outcome, never document content. Containers publish audit events through
+the Message broker to the Audit service, which stores them in the Audit store in a separate
+environment, where the Audit service may only insert and read. Operational logs, metrics and traces
+go through the Telemetry collector, which drops tokens and personal identification codes. The audit
+event, its readers and retention, and the signals for the signing workflow are in
+link:../ops/observability_plan.adoc[observability_plan.adoc].
+
 == 7. Interfaces
 
 API specification: link:../api/openapi.yaml[api/openapi.yaml] (OpenAPI 3.1). It covers the eID
@@ -329,7 +337,10 @@ a session from the portal before confirming it.
 
 == 8. Security analysis
 
-Link to threat model and risk register artifacts.
+* Threats, ambiguities and weaknesses: link:risk_analysis.adoc[risk_analysis.adoc]
+* Risks and their treatment: link:../risk/risk_register.adoc[risk/risk_register.adoc]
+* Security goals: link:security_goals.adoc[security_goals.adoc]
+* Security invariants: link:security_invariants.adoc[security_invariants.adoc]
 
 == 9. Deployment and operations
 
@@ -342,7 +353,8 @@ link:deployment_model.adoc[deployment_model.adoc].
 
 == 10. Evolution plan
 
-Describe expected changes, versioning, compatibility, migration, and deprecation.
+Versioning, compatibility with old clients and the deprecation timeline:
+link:api_evolution_strategy.adoc[api_evolution_strategy.adoc].
 
 == Appendix
 

@@ -38,7 +38,7 @@
 |Portal DB
 
 |ID appears in public interface
-|`USER-1234` never leaves the portal. The ID code is sent to the agency in the request
+|`USER-1234` is sent only in the resident's own session token, never to agencies or other systems. The ID code is sent to the agency in the request
 |The external ID is added to requests to the service providers
 |The submission ID in the status page URL and in the message to the agency, the agency reference on screen
 |===

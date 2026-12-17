@@ -13,7 +13,7 @@ and risk IDs (Rnn) refer to link:../risk/risk_register.adoc[risk/risk_register.a
 | |Security Goal |Asset |Threat
 
 |SG-1
-|Case data, documents and protected personal information must only be disclosed to a citizen, valid delegate, agency role or other actor explicitly authorized for that data.
+|Case data, documents and protected personal information must only be disclosed to a citizen, valid delegate, the agency handling the request or another actor explicitly authorized for that data.
 |Citizen data, cases, documents
 |Unauthorized information disclosure
 

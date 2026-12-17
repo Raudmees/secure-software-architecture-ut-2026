@@ -42,7 +42,7 @@ Every decision, allowed or denied, is audited.
 
 == 2. Top 5 API security risks
 
-[cols="1,4,3,6",options="header"]
+[cols="1,4,6",options="header"]
 |===
 |# |Risk |Mitigation
 
