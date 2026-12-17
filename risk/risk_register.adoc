@@ -162,6 +162,13 @@ Risks to completing the project itself: gaps in team knowledge, unvalidated tech
 |High
 |Low
 |The conditional update in R19 lets only the first call succeed, and the other gets `410 SIGNING_ENDED`. Test: with a stub signing service that already holds a valid signature, send `cancelSigning` and `completeSigning` at the same time; expect exactly one outcome, cancelled with nothing delivered or completed with the document delivered once, and the portal showing that outcome.
+
+|R23
+|If an agency creates a case but its confirmation is lost, Agency integration retries the request. An agency that treats the retry as a new submission can create two cases for one resident request.
+|Medium
+|High
+|Medium
+|Require the agency API to return the original agency reference for a repeated submission ID, as proposed in link:../adrs/ADR-0005-transactional-outbox-for-broker-messages.adoc[ADR-0005]. Agency integration retries with the same ID and acknowledges the broker message only after the agency confirms receipt. In the agency contract test, drop the first response after the agency creates the case. Verify that the retry returns the original reference and that exactly one case exists.
 |===
 
 == Notes
