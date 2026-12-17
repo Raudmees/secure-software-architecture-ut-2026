@@ -14,10 +14,13 @@
 |30 days
 |Response time of requests at the API gateway.
 
-|SLO-3
-|99% of submissions are delivered to the agency within 15 minutes (assuming the agency is functional).
-|30 days
-|Time from the submission record to the agency's confirmation, using the submission ID in the Portal backend and Agency integration.
+|[[slo-3]]SLO-3
+|The agency confirms delivery of at least 99% of signed documents within 15 minutes.
+|Rolling 30 days
+|Count each signing session once, from `COMPLETED` in Portal DB to the agency's confirmation on IF-8, matched by signing session ID.
+For documents awaiting delivery during an agency outage, the 15 minutes restart when the agency recovers.
+At the deadline, count a delivery as successful only if the agency's confirmation was observed in time.
+Expired deliveries and missing measurements count against the target.
 
 |SLO-4
 |99.9% of access events have an audit record available within 5 seconds.

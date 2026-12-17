@@ -8,28 +8,8 @@ A resident or delegate signs a case document (`startSigning`, `completeSigning`,
 
 == 1. Service level objective
 
-[cols="2,5",options="header"]
-|===
-|Question |Answer
-
-|Objective
-|99% of signed documents are delivered to the agency within 15 minutes, rolling 30 days (SLO-3 in link:../docs/slo_candidates.adoc[docs/slo_candidates.adoc]).
-
-|Which operations count
-|Each signing session that reached `COMPLETED`, once.
-
-|Start and stop
-|Start: the session is marked `COMPLETED` in Portal DB. Stop: the agency's confirmation, reported on IF-8.
-
-|Success and failure
-|Success: confirmed within 15 minutes. Failure: confirmed later, not confirmed at 15 minutes, or expired.
-
-|Agency unavailable
-|The 15 minutes restart when the agency answers again (QA scenario 4).
-
-|Measurement missing
-|Never counted as good.
-|===
+Use link:../docs/slo_candidates.adoc#slo-3[SLO-3] to measure signed-document delivery from
+`COMPLETED` in Portal DB to agency confirmation.
 
 == 2. Measurements
 
@@ -52,6 +32,10 @@ A resident or delegate signs a case document (`startSigning`, `completeSigning`,
 |M4
 |Signing calls refused for a security reason, by reason.
 |Security signal.
+
+|M5
+|Age of the oldest outbox row and age of the oldest queued request, measured separately.
+|Shows whether delivery is waiting on the outbox relay or on agency confirmation.
 |===
 
 == 3. Audit event
@@ -99,7 +83,7 @@ A resident or delegate signs a case document (`startSigning`, `completeSigning`,
 . Identity & access and Portal backend continue it; Portal backend stores it in the outbox row, and the outbox relay copies it into the IF-9 message headers.
 . Agency integration continues it for delivery. No trace context goes to the signing service or agencies, and telemetry carries no user IDs.
 
-== 5. Alert and missing telemetry
+== 5. Alerts and missing telemetry
 
 [cols="3,1,4",options="header"]
 |===
@@ -108,7 +92,11 @@ A resident or delegate signs a case document (`startSigning`, `completeSigning`,
 |M3 above 5% of signing calls over 5 minutes, at least 10 failures.
 |Operations on-call (page)
 |Find the failing hop in the traces (Identity & access, Portal DB, signing service) and call the owning team.
+
+|Either M5 age exceeds 10 minutes. Evaluate each stage independently.
+|Operations on-call (page)
+|For an old outbox row, check the relay and broker availability. For an old queued request, check Agency integration delivery attempts and agency confirmations.
 |===
 
-* Any of M1-M4 not updated for 3 minutes pages Operations on-call as "signing health unknown".
+* If any measurement, including either M5 age, goes 3 minutes without an update, page Operations on-call as "signing health unknown".
 * A heartbeat to an outside paging service shows when Observability itself is down.

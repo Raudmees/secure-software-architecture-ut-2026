@@ -36,6 +36,13 @@ Evidence for link:observability_plan.adoc[ops/observability_plan.adoc].
 |Every 15 s
 |Operations / Security team, Identity and Access Team
 
+|M5
+|Portal backend reads the outbox in Portal DB. The Message broker reports on its agency delivery queue.
+|Report two ages. Measure from creation of the oldest remaining outbox row and from first enqueue of the oldest unacknowledged request, including retries. Report zero for an empty stage.
+|Seconds
+|Every 60 s
+|Operations on-call
+
 |Audit event
 |Portal backend, through IF-10 to Audit service and Audit store
 |The fields in section 3 of the plan
