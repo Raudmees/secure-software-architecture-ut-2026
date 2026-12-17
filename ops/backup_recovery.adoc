@@ -29,6 +29,7 @@ and data that exists only in the portal, such as notification preferences.
 == Targets
 
 * *RPO:* 0 for completed signatures, so none is lost. At most 5 minutes for other data.
+  For this database fault, zero RPO for undelivered signed documents depends on a surviving copy in the Temporary file store, which is replicated across zones and has no backups.
 * *RTO:* 3 hours from noticing the problem. Most of the time goes into contacting agencies and the
 Digital signing service about what the portal does not show.
 
@@ -78,7 +79,8 @@ see the status in the portal.
 == Restore test
 
 In Test, with synthetic data, run a deliberately broken migration, then sign a few documents (some
-delivered to the agency, some not), cancel one signing session, and restore.
+delivered to the agency, some not), cancel one signing session, and restore. Keep each test user's
+browser session open through the restore.
 
 The test passes if:
 
@@ -87,7 +89,8 @@ The test passes if:
 * other data loses at most 5 minutes;
 * no agency receives a signed document twice;
 * the cancelled session is still cancelled;
-* a delegate with a revoked mandate cannot start or complete a signature.
+* a delegate with a revoked mandate cannot start or complete a signature;
+* all old login sessions are ended. A protected request with each pre-restore session returns `401 AUTH_REQUIRED`.
 
 == Assumptions
 
