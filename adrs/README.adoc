@@ -23,7 +23,7 @@ Use one file per important architecture decision.
 |Accepted
 
 |link:ADR-0005-transactional-outbox-for-broker-messages.adoc[ADR-0005]
-|Transactional outbox between Portal DB and the Message broker
+|Requests reach agencies through a transactional outbox and the Message broker
 |Proposed
 |===
 
