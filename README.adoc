@@ -17,7 +17,7 @@ For this project we are using the default scenario of Citizen Services Portal, d
 
 == Current status
 
-* Week: *14*
+* Week: *15*
 * Main focus this week: *Observability, instrumentation, backup and recovery, and incident response*
 * Top architectural driver: *QA-1 Authorization and confidentiality*
 * Biggest open question: *Is a digital fallback login required for residents without eID? (R14)*

@@ -28,7 +28,7 @@ workspace "Citizen Services Portal" "Architecture model of the Citizen Services 
         group "Portal operator" {
             admin = person "Administrator / Helpdesk" "Supports residents and operates the portal with role-limited access to case data."
             ops = person "Operations / Security team" "Monitors service health and responds to incidents and security events."
-            portal = softwareSystem "Citizen Services Portal" "Single digital entry point for public services: service catalogue, case management, document exchange, signing workflow, notifications, delegation, audit and transparency, regulated public APIs." {
+            portal = softwareSystem "Citizen Services Portal" "Single digital entry point for public services: service catalogue, request submission and case status, document exchange, signing workflow, notifications, delegation, audit and transparency, regulated public APIs." {
                 web = container "Citizen web app" "Localized citizen UI." "Web SPA"
                 backoffice = container "Back-office web app" "Helpdesk, admin and audit review." "Web SPA"
                 gateway = container "API gateway" "Token validation, scopes, rate limits, API versioning." "Gateway"

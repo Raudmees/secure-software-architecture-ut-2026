@@ -88,8 +88,8 @@ given scope, find, request, track and sign public services. Administrators and h
 work in role-limited back-office functions. Auditors have read-only access to audit evidence.
 Operations and security teams monitor the platform.
 
-Inside the system boundary are the service catalogue, case management, document exchange (including
-antivirus scanning and retention), the signing workflow, notification management, the
+Inside the system boundary are the service catalogue, request submission and case status, document exchange (including
+antivirus scanning and temporary file storage), the signing workflow, notification management, the
 authorization and delegation checks, audit and transparency, and the regulated public APIs.
 Outside the system boundary are the systems the portal integrates with but does not control:
 
@@ -119,7 +119,7 @@ image::../diagrams/c4_containers.svg[C4 container diagram of the Citizen Service
 |eID/OIDC login, sessions, and role and delegation-based authorization checks. Delegations are verified against External registries.
 
 |Portal backend
-|One modular backend service with five modules: *catalogue and preferences* (service catalogue and resident preferences; profile data is read from registries on demand), *cases* (submits requests and shows live case status; stores no case content), *documents* (sends every upload to the antivirus scanner before it is accepted, then delivers it to the agency; downloads are fetched from the agency; the Temporary file store holds files only until they are scanned and delivered), *signing workflow* (runs the eID signing flow with the external signing service) and *notifications* (in-app inbox and dispatch to email, SMS and push providers).
+|One modular backend service with five modules: *catalogue and preferences* (service catalogue and resident preferences; profile data is read from registries on demand), *cases* (submits requests and shows live case status; stores no case content), *documents* (sends every upload to the antivirus scanner before it is accepted, then queues it for Agency integration, which delivers it through the Message broker; downloads are fetched from the agency; the Temporary file store holds files only until they are scanned and delivered), *signing workflow* (runs the eID signing flow with the external signing service) and *notifications* (in-app inbox and dispatch to email, SMS and push providers).
 
 |Antivirus scanner
 |Scans every upload in isolation before it is accepted. The documents module of the Portal backend sends each upload here.
@@ -134,7 +134,7 @@ image::../diagrams/c4_containers.svg[C4 container diagram of the Citizen Service
 |Collects audit events from all services into append-only, tamper-evident storage, and serves resident transparency and auditor queries. Append-only is enforced by insert-only database permissions and hash chaining (tamper evidence).
 
 |Portal DB (minimal)
-|Preferences, catalogue configuration, API client registrations, sessions, the notification inbox and submission records.
+|Preferences, catalogue configuration, API client registrations, sessions, the notification inbox, submission records and signing sessions.
 
 |Temporary file store
 |Holds uploaded files in quarantine until the Antivirus scanner accepts them, and in transit until the agency confirms receipt. Files are deleted after delivery and never kept longer than 7 days (Scenario 3).
@@ -148,8 +148,8 @@ image::../diagrams/c4_containers.svg[C4 container diagram of the Citizen Service
 
 The portal holds as little business data as possible. Case content, documents, profile data and
 delegations stay with the owning agencies and registries, and the portal reads them live through
-the agency integration service. The portal stores only its own data: preferences, catalogue
-configuration, API client registrations, sessions, the notification inbox, submission records, files in transit,
+Agency integration. The portal stores only its own data: preferences, catalogue
+configuration, API client registrations, sessions, the notification inbox, submission records, signing sessions, files in transit,
 queued requests in the Portal DB outbox and the message broker (which contain personal data), and the audit trail.
 
 The decision is recorded in link:../adrs/ADR-0002-portal-stores-minimal-data.adoc[ADR-0002].
@@ -160,6 +160,8 @@ The decision is recorded in link:../adrs/ADR-0002-portal-stores-minimal-data.ado
 Add at least two component views for important containers.
 
 == 6. Key architectural mechanisms
+
+This section follows two citizen actions: submitting a service request and signing a document. Signing also has its API in link:../api/openapi.yaml[openapi.yaml] and its security rule in link:security_invariants.adoc[security_invariants.adoc].
 
 === Identity and access
 
@@ -211,7 +213,7 @@ link:access_control_matrix.adoc[access_control_matrix.adoc].
 
 === Data management
 
-Action: a resident submits a service request and opens its status page (see Workflow and messaging).
+Actions: a resident submits a service request and opens its status page, or signs a document (see Workflow and messaging).
 
 [cols="2,2,3",options="header"]
 |===
@@ -228,6 +230,14 @@ Action: a resident submits a service request and opens its status page (see Work
 |The case after delivery: content, case status, decision
 |Agency back-end e-service
 |ADR-0002. The portal reads case status live through Agency integration.
+
+|Signing session: signing session ID, resident, document ID and SHA-256, status, delivery status
+|Portal DB (minimal)
+|Created by `startSigning`. Its status decides whether completion or cancellation wins (ADR-0004).
+
+|Signed document, until the agency confirms receipt
+|Portal, in the Temporary file store
+|Deleted after delivery, or by the cleanup job if the session is not `COMPLETED`; never kept longer than 7 days. After delivery the agency owns it (ADR-0002).
 |===
 
 Copies:
@@ -272,9 +282,21 @@ The request is saved, but the reply to the browser is lost.
 Drop the response for 100 submissions with a fault-injection proxy between the API gateway and the web app.
 Expected: each submission ID has exactly one submission record and one queued message, a stub agency receives each request once and returns one agency reference, and the resident sees that agency reference.
 
+*Signing a document*
+
+Workflow: a resident signs a document that an agency has sent to their case.
+
+. Citizen web app calls `startSigning` with an `Idempotency-Key` and the SHA-256 of the document version the resident viewed. API gateway checks the token.
+. Identity & access checks that the resident owns the submission, or that the registry confirms a live mandate that covers signing for this service.
+. Portal backend fetches the document from the agency through Agency integration, checks the SHA-256, saves the signing session as `AWAITING_CONFIRMATION` in Portal DB and asks the Digital signing service to send a prompt to the resident's phone. The resident compares the verification code.
+. After confirming on the phone, the web app calls `completeSigning`. Identity & access checks that the caller started the session and checks a delegate's mandate again.
+. Portal backend collects and validates the signature and the signer's certificate, writes the signed file to the Temporary file store, and in one Portal DB transaction marks the session `COMPLETED` and writes an outbox row (ADR-0005). The resident sees "signed", with delivery "awaiting delivery".
+. The outbox relay publishes the message to the Message broker. Agency integration drops a repeat by signing session ID, reads the file, sends it to the agency and acknowledges the message once the agency confirms receipt.
+. Agency integration reports the delivery to Portal backend (Delivery Report API), which sets the delivery status to `DELIVERED` and deletes the file. All steps send audit events through the Message broker to the Audit service.
+
 *Late signature after a cancellation*
 
-Workflow: a resident signs a document that an agency has sent to their case. The signing
+The signing
 workflow module of the Portal backend runs the sequence `startSigning`, `completeSigning` and
 `cancelSigning`. The rule that this timeline protects is rule 2 in link:security_invariants.adoc[security_invariants.adoc]: a cancelled session
 never produces a delivered signature.
@@ -307,7 +329,7 @@ so the two systems disagree for a while.
 
 |4
 |`completeSigning`
-3+|*Decision:* the session is `CANCELLED`, so the portal discards the signature, returns `410 SIGNING_ENDED` and writes an audit event. Nothing is stored in the Temporary file store or published to the Message broker.
+3+|*Decision:* the session is `CANCELLED`, so the portal discards the signature, returns `410 SIGNING_ENDED` and writes an audit event. The cleanup job deletes the signed file, and nothing is published to the Message broker.
 |===
 
 *Resident sees:* after step 2 the portal shows "Signing cancelled". At step 3 the phone shows the
