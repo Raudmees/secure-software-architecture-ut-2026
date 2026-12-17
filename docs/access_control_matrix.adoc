@@ -1,6 +1,6 @@
 = Access Control Matrix
 
-Workflow: a resident submits a service request (Scenario 4, see Workflow and messaging in link:architecture.adoc[architecture.adoc]).
+Workflows: a resident submits a service request (Scenario 4) or signs a document; see Workflow and messaging in link:architecture.adoc[architecture.adoc].
 
 [cols="1,1,2,3,2",options="header"]
 |===
@@ -22,5 +22,35 @@ Workflow: a resident submits a service request (Scenario 4, see Workflow and mes
 |Creates
 |New submission
 |The mandate does not cover this service → denied (403)
+|Identity & access
+
+|Citizen
+|Starts signing
+|Document in their own case
+|Owns the submission
+|Identity & access
+
+|Delegate
+|Starts signing
+|Document in the represented citizen's case
+|The registry confirms a mandate that covers signing for this service and is valid today
+|Identity & access
+
+|Citizen or delegate
+|Completes signing
+|Signing session
+|Started the session. A delegate's mandate is checked again, if mandate has been revoked → denied (403)
+|Identity & access
+
+|Citizen or delegate
+|Cancels signing
+|Signing session
+|Started the session. The mandate is not checked again
+|Identity & access
+
+|Anyone else
+|Completes or cancels signing
+|Someone else's signing session
+|Denied, the session does not exist for them (404)
 |Identity & access
 |===

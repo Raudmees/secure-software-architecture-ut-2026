@@ -45,11 +45,12 @@ portal is never attached to the document or sent to the agency.
 |The signing workflow module of the Portal backend. Cancelling and completing both change the session from `AWAITING_CONFIRMATION` in one conditional update, so only the first one succeeds.
 
 |What happens if that component cannot get a reliable answer
-|If Portal DB cannot be read or written, `completeSigning` fails with `503`. Nothing is stored in the Temporary file store or published to the Message broker.
+|If Portal DB cannot be read or written, `completeSigning` fails with `503`. The cleanup job deletes the signed file, and nothing is published to the Message broker.
 
 |One failure test and the result you expect
 a|
 . Start signing against a stub signing service and call `cancelSigning`.
 . Let the stub return a valid signature for the session, then call `completeSigning`.
-. Expected: `410 SIGNING_ENDED`, nothing in the Temporary file store or the Message broker, a stub agency receives nothing, and an audit event records the discarded signature.
+. Expected: `410 SIGNING_ENDED`, nothing in the Message broker and, after the cleanup job runs, nothing in the Temporary file store, a stub agency receives nothing, and an audit event records the discarded signature.
+. Race: pause `completeSigning` after it has written the signed file, call `cancelSigning` during the pause, then let `completeSigning` continue. Expected: `410 SIGNING_ENDED`, the session stays `CANCELLED`, the cleanup job deletes the file within 10 minutes, and there is no outbox row, broker message or delivery.
 |===
