@@ -45,7 +45,7 @@ enough capacity for peak upload volume.
 |Reasoning
 |Sound decision now. Becomes debt if residents without an Estonian eID must be served (R14).
 |Deliberate shortcut. Repay when agencies are onboarded through the agency API.
-|Repay when the upload flow moves from the local prototype to integration testing. Production
+|Deliberate shortcut. Repay when the upload flow moves from the local prototype to integration testing. Production
 release requires the link:iteration_plan.adoc[R04 tests] to show that clean files can be delivered,
 infected files are rejected, and a scanner outage blocks both downloads and agency delivery.
 |===
